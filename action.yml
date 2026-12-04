@@ -1,0 +1,45 @@
+name: 'Install Legacy Homebrew'
+description: 'Installs a specific older version of Homebrew on Intel macOS without using the blocked 7.x installer.'
+inputs:
+  version:
+    description: 'Homebrew git tag to install (e.g., 6.0.22, 5.1.15)'
+    required: false
+    default: '6.0.22'
+  prefix:
+    description: 'Installation directory'
+    required: false
+    default: '${HOME}/homebrew'
+  disable-auto-update:
+    description: 'Prevent Homebrew from auto-updating to 7.x on first run'
+    required: false
+    default: 'true'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Download and extract Homebrew ${{ inputs.version }}
+      shell: bash
+      run: |
+        PREFIX="${{ inputs.prefix }}"
+        PREFIX="${PREFIX/#\~/$HOME}"
+        eval PREFIX="$PREFIX"
+
+        mkdir -p "$PREFIX"
+        curl -fsSL "https://github.com/Homebrew/brew/archive/refs/tags/${{ inputs.version }}.tar.gz" \
+          | tar -xz --strip-components=1 -C "$PREFIX"
+
+        # Add brew to PATH for subsequent workflow steps
+        echo "${PREFIX}/bin" >> "$GITHUB_PATH"
+        echo "${PREFIX}/sbin" >> "$GITHUB_PATH"
+
+        # Export Homebrew environment variables
+        "$PREFIX/bin/brew" shellenv | sed -E 's/^export ([^=]+)="?(.*)"?$/\1=\2/' >> "$GITHUB_ENV"
+
+        if [ "${{ inputs.disable-auto-update }}" = "true" ]; then
+          echo "HOMEBREW_NO_AUTO_UPDATE=1" >> "$GITHUB_ENV"
+        fi
+
+    - name: Verify installation
+      shell: bash
+      run: |
+        brew --version
