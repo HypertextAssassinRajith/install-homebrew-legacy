@@ -1,0 +1,19 @@
+name: Build with Legacy Homebrew
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Homebrew 6.0.22
+        uses: ./
+        with:
+          version: '6.0.22'
+
+      - name: Install packages
+        run: |
+          brew install jq
+          jq --version
